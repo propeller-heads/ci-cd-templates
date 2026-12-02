@@ -108,12 +108,16 @@ jobs:
               failed=1
               continue
             }
-            payload=$(jq -c --arg folder "$FOLDER_UID" --arg msg "$MESSAGE" \
-              '{dashboard: del(.id), folderUid: $folder, overwrite: true, message: $msg}' "$file")
+            # curl reads the payload from a file: a dashboard over 128 KiB passed as one
+            # argument fails with "Argument list too long".
+            payload="$RUNNER_TEMP/payload.json"
+            jq -c --arg folder "$FOLDER_UID" --arg msg "$MESSAGE" \
+              '{dashboard: del(.id), folderUid: $folder, overwrite: true, message: $msg}' "$file" \
+              > "$payload"
             if response=$(curl -sS --fail-with-body -m 30 -X POST "${GRAFANA_URL%/}/api/dashboards/db" \
               -H "Authorization: Bearer $GRAFANA_TOKEN" \
               -H "Content-Type: application/json" \
-              --data-binary "$payload"); then
+              --data-binary "@$payload"); then
               echo "$file -> $(jq -r '"\(.url) (version \(.version))"' <<< "$response")"
               echo "- \`$file\` → [$uid](${GRAFANA_URL%/}$(jq -r .url <<< "$response"))" >> "$GITHUB_STEP_SUMMARY"
             else
