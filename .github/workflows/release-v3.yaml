@@ -43,6 +43,14 @@ on:
         required: false
         type: string
         default: release-plz.toml
+      submodule_repositories:
+        description: >-
+          Comma-separated repositories of the caller's owner that the caller's submodules come
+          from (rust engine). When set, the release-plz jobs check the caller out with its
+          submodules, using a read-only App token for the caller and these repositories.
+        required: false
+        type: string
+        default: ""
     secrets:
       app_id:
         required: true
@@ -129,10 +137,23 @@ jobs:
           git config --global filter.lfs.clean cat
           git config --global filter.lfs.process ""
           git config --global filter.lfs.required false
+      # A path dependency in a submodule must be on disk for cargo to resolve the workspace.
+      - name: Generate submodule token
+        id: submodule-token
+        if: inputs.submodule_repositories != ''
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1  # v3.2.0
+        with:
+          app-id: ${{ secrets.app_id }}
+          private-key: ${{ secrets.app_private_key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }},${{ inputs.submodule_repositories }}
+          permission-contents: read
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
         with:
           fetch-depth: 0
+          submodules: ${{ inputs.submodule_repositories != '' && 'recursive' || 'false' }}
+          token: ${{ steps.submodule-token.outputs.token || github.token }}
           persist-credentials: false
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@888c2e1ea69ab0d4330cbf0af1ecc7b68f368cc1  # stable
@@ -178,10 +199,23 @@ jobs:
           git config --global filter.lfs.clean cat
           git config --global filter.lfs.process ""
           git config --global filter.lfs.required false
+      # A path dependency in a submodule must be on disk for cargo to resolve the workspace.
+      - name: Generate submodule token
+        id: submodule-token
+        if: inputs.submodule_repositories != ''
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1  # v3.2.0
+        with:
+          app-id: ${{ secrets.app_id }}
+          private-key: ${{ secrets.app_private_key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }},${{ inputs.submodule_repositories }}
+          permission-contents: read
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
         with:
           fetch-depth: 0
+          submodules: ${{ inputs.submodule_repositories != '' && 'recursive' || 'false' }}
+          token: ${{ steps.submodule-token.outputs.token || github.token }}
           persist-credentials: false
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@888c2e1ea69ab0d4330cbf0af1ecc7b68f368cc1  # stable
