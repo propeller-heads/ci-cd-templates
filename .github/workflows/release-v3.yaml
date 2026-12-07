@@ -43,6 +43,15 @@ on:
         required: false
         type: string
         default: release-plz.toml
+      release_plz_version:
+        description: >-
+          release-plz version the rust engine runs. Empty runs 0.3.168, the default of the pinned
+          release-plz/action. A workspace with a path dependency in a submodule needs 0.4.2 or
+          0.4.3: 0.3.168 checks the last release out without its submodules, and cargo cannot
+          resolve the workspace there.
+        required: false
+        type: string
+        default: ""
       submodule_repositories:
         description: >-
           Comma-separated repositories of the caller's owner that the caller's submodules come
@@ -164,6 +173,7 @@ jobs:
         with:
           command: release-pr
           config: ${{ inputs.release_plz_config }}
+          version: ${{ inputs.release_plz_version || '0.3.168' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
 
@@ -227,6 +237,7 @@ jobs:
         with:
           command: release
           config: ${{ inputs.release_plz_config }}
+          version: ${{ inputs.release_plz_version || '0.3.168' }}
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.cargo_registry_token }}
