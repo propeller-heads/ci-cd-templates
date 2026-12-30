@@ -139,13 +139,18 @@ jobs:
       # as raw content, the clean filter rewrites it to a pointer on every status, so the file
       # reads as modified and release-plz cannot check back out to HEAD. Passing blobs through
       # untouched keeps the tree clean; release-plz diffs tracked sources, not LFS content.
+      # `filter.lfs.process` takes precedence over smudge and clean, and the git-lfs package sets it
+      # system-wide, so it has to be removed. An empty value does not turn it off for cargo, which
+      # tries to run it as a program.
       - name: Pass Git LFS blobs through unfiltered
         run: |
           set -euo pipefail
           git config --global filter.lfs.smudge cat
           git config --global filter.lfs.clean cat
-          git config --global filter.lfs.process ""
           git config --global filter.lfs.required false
+          if git config --system --get filter.lfs.process >/dev/null; then
+            sudo git config --system --unset-all filter.lfs.process
+          fi
       # A path dependency in a submodule must be on disk for cargo to resolve the workspace.
       - name: Generate submodule token
         id: submodule-token
@@ -202,13 +207,18 @@ jobs:
       # as raw content, the clean filter rewrites it to a pointer on every status, so the file
       # reads as modified and release-plz cannot check back out to HEAD. Passing blobs through
       # untouched keeps the tree clean; release-plz diffs tracked sources, not LFS content.
+      # `filter.lfs.process` takes precedence over smudge and clean, and the git-lfs package sets it
+      # system-wide, so it has to be removed. An empty value does not turn it off for cargo, which
+      # tries to run it as a program.
       - name: Pass Git LFS blobs through unfiltered
         run: |
           set -euo pipefail
           git config --global filter.lfs.smudge cat
           git config --global filter.lfs.clean cat
-          git config --global filter.lfs.process ""
           git config --global filter.lfs.required false
+          if git config --system --get filter.lfs.process >/dev/null; then
+            sudo git config --system --unset-all filter.lfs.process
+          fi
       # A path dependency in a submodule must be on disk for cargo to resolve the workspace.
       - name: Generate submodule token
         id: submodule-token
